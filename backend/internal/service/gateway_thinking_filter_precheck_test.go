@@ -80,8 +80,8 @@ func signedThinkingHistoryBody() []byte {
 }
 
 func TestFilterThinkingBlocksSignedHistorySkipsDecode(t *testing.T) {
-	// AllocsPerRun counts allocations in every goroutine. Isolate this check
-	// from service workers started by other tests, as in the orphan precheck test.
+	// AllocsPerRun counts allocations across the process, including background
+	// goroutines left by other service tests. Measure only this case in a child.
 	const childEnv = "SUB2API_THINKING_FILTER_ALLOC_TEST_CHILD"
 	if os.Getenv(childEnv) != "1" {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -94,6 +94,7 @@ func TestFilterThinkingBlocksSignedHistorySkipsDecode(t *testing.T) {
 		require.NoError(t, err, "isolated allocation test failed:\n%s", output)
 		return
 	}
+
 	body := signedThinkingHistoryBody()
 	allocs := testing.AllocsPerRun(5, func() {
 		got := filterThinkingBlocksInternal(body, false)
